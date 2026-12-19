@@ -188,10 +188,10 @@
     const enqueued = Number(m.enqueued || 0);
     const activeDirs = Number(s.directions_active || 0);
 
-    $("#kicker").textContent = `ALE V4 FULL-SCALE PRODUCTION · ${d.meta.policy_version || d.meta.taxonomy_version} · ${d.meta.host}`;
+    $("#kicker").textContent = `${d.meta.batch && d.meta.batch.synthesizer_mode === "source_reuse" ? "ALE 247 · REAL-SOURCE REUSE (xsh + wy) · " + d.meta.batch.batch_id : "ALE V4 FULL-SCALE PRODUCTION"} · ${d.meta.policy_version || d.meta.taxonomy_version}`;
     $("#hero-summary").innerHTML =
       `共规划 <strong>${s.directions_total}</strong> 个研究方向（<strong>${s.fields_total}</strong> 大类 / <strong>${s.areas_total}</strong> 小类），` +
-      `安全可生产 <strong>${s.directions_safe}</strong> 个方向（含条件准入 <strong>${rg.approved_scoped || 0}</strong> 个，首轮总预算 <strong>${m.planned}</strong> 题）。` +
+      `安全可生产 <strong>${s.directions_safe}</strong> 个方向（含条件准入 <strong>${rg.approved_scoped || 0}</strong> 个，${s.routes_mode === "source_reuse" ? `真实题源入队 <strong>${m.planned}</strong> 题（C 空白冻结 ${s.routes.C} · P 待补 ${s.routes.P}）` : `首轮总预算 <strong>${m.planned}</strong> 题`}）。` +
       `当前已排产入队 <strong>${enqueued}</strong> 题（涉及 <strong>${activeDirs}</strong> 个方向），` +
       `已产出最终合格题 <strong>${m.qualified}</strong> 道，覆盖 <strong>${s.fields_covered}/${s.fields_total}</strong> 大类、` +
       `<strong>${s.areas_covered}/${s.areas_total}</strong> 小类、<strong>${s.directions_covered}/${s.directions_safe}</strong> 安全方向。`;
@@ -200,7 +200,7 @@
       `<span class="pill ok">可生产 Safe：${s.directions_safe}${rg.approved_scoped ? `（含条件准入 ${rg.approved_scoped}）` : ""}</span>`,
       `<span class="pill danger">生物安全跳过：${s.directions_skipped_safety}${rg.rejected_by_review ? `（${rg.immutable_redlines} 红线 + ${rg.rejected_by_review} 复核否决）` : ""}</span>`,
       `<span class="pill warn">待复核暂缓：${s.directions_needs_review}</span>`,
-      `<span class="pill muted">路线 A:${s.routes.A} · B:${s.routes.B} · P:${s.routes.P} · C:${s.routes.C} · R:${s.routes.R}</span>`,
+      `<span class="pill muted">${s.routes_mode === "source_reuse" ? "复用对齐" : "路线"} A:${s.routes.A} · B:${s.routes.B} · P:${s.routes.P} · C:${s.routes.C} · R:${s.routes.R}</span>`,
     ].join("");
 
     const batches = d.batches || [];
@@ -210,8 +210,9 @@
       bStrip.innerHTML = `<span class="b-title">批次动态：</span>` + batches.map((b) => {
         const active = state.filters.batch === b.batch_id;
         const modeTag = b.probe_mode === "matrix_3" ? "3-Model 矩阵" : "Codex 探针";
-        const synthTag = b.synthesizer_mode === "agent" ? "Agent 合成" : "模板合成";
-        return `<button type="button" class="batch-chip ${active ? "active" : ""}" data-batch-filter="${esc(b.batch_id)}" title="点击筛选该批次涉及的研究方向">
+        const archTag = b.status === "archived_legacy_synthetic" ? "已归档·纯合成 · " : "";
+        const synthTag = archTag + (b.synthesizer_mode === "source_reuse" ? "真实题源复用" : (b.synthesizer_mode === "agent" ? "Agent 合成" : "模板合成"));
+        return `<button type="button" class="batch-chip ${active ? "active" : ""}" style="${b.status === "archived_legacy_synthetic" ? "opacity:0.65;border-style:dashed;" : ""}" data-batch-filter="${esc(b.batch_id)}" title="点击筛选该批次涉及的研究方向">
           <b>${esc(b.batch_id)}</b>
           <span>${esc(modeTag)} · ${esc(synthTag)}</span>
           <span>入队 ${b.enqueued} · 合格 ${b.qualified} · 运行 ${b.running_jobs}</span>
@@ -264,11 +265,11 @@
     const s = state.data.summary;
     const enq = Number(m.enqueued || 0);
     const items = [
-      ["Planned 总规划题数", m.planned, `安全方向 ${s.directions_safe} × 5`, ""],
-      ["Enqueued 已排产入队", enq, `涉及 ${s.directions_active || 0} 个研究方向`, enq > 0 ? "accent" : ""],
+      ["Planned 规划入队", m.planned, s.routes_mode === "source_reuse" ? `A:${s.routes.A} · B:${s.routes.B} 真实池（C:${s.routes.C} 冻结）` : `安全方向 ${s.directions_safe} × 5`, ""],
+      ["Enqueued 已排产入队", enq, s.directions_active_with_secondary && s.directions_active_with_secondary > (s.directions_active || 0) ? `主 ${s.directions_active || 0} · 主+副覆盖 ${s.directions_active_with_secondary} 方向` : `涉及 ${s.directions_active || 0} 个研究方向`, enq > 0 ? "accent" : ""],
       ["Designed 已设计题卡", m.designed, enq ? `占已入队 ${fmtPct(m.designed, enq)}` : fmtPct(m.designed, m.planned), ""],
       ["Built 已构建题包", m.built, enq ? `占已入队 ${fmtPct(m.built, enq)}` : fmtPct(m.built, m.planned), ""],
-      ["累计进入探针", m.probe_ready, "所有批次 · 按题去重", ""],
+      ["累计进入探针", m.probe_ready, "当前活跃批 · 按题去重", ""],
       ["全量批 · 等待探针", "—", "只计排队中的作业", "accent", "probe-wait"],
       ["全量批 · 探针运行中", "—", "当前占用 / 目标槽位", "accent", "probe-run"],
       ["Probe Passed 难度达标", m.probe_passed, "通过 S6 前沿探针", "accent"],
@@ -280,8 +281,8 @@
       ["ALE Reserve 储备", m.ale_reserve, "替换与更新池", ""],
       ["Partner Reserved 兄弟榜", m.partner_reserved, "SLE 等共享候选", ""],
       ["Training Eligible 训练池", m.training_eligible, "题族隔离合规", ""],
-      ["Cost 累计消耗", fmtCost(m.cost_usd), `探针/技术重试 ${s.technical_retries_total} 次`, ""],
-      ["Blocked 阻塞数", m.blocked, `退修 ${s.repair_rounds_total} 轮`, m.blocked ? "danger" : ""],
+      ["Cost 累计消耗", (!s.cost_reported && m.probe_ready > 0) ? "未上报" : fmtCost(m.cost_usd), (!s.cost_reported && m.probe_ready > 0) ? "代理网关未写回费用" : `探针/技术重试 ${s.technical_retries_total} 次`, ""],
+      ["Blocked / 挂起", m.blocked, `Hard-Gate ${m.blocked_hard_gate || 0} · GPU 待接 ${m.gpu_pending || 0} · 退修 ${s.repair_rounds_total} 轮`, m.blocked ? "danger" : ""],
     ];
     $("#kpi-grid").innerHTML = items.map(([label, val, sub, cls, key]) =>
       `<div class="kpi ${cls}" data-probe="${key||''}">
