@@ -1,344 +1,335 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="ALE 247 RealTwin 新题放量实时生产进度看板：批次分层治理、S4–S9 端到端漏斗、防 SLE 重合硬门禁、御三家分层探针实测得分与 PENDING_EXPERT_SIGNOFF 待签核队列。">
-<meta name="theme-color" content="#133c36">
-<title>ALE 247 · RealTwin 新题放量进度看板</title>
-<link rel="stylesheet" href="./style.css?v=5">
-<script src="./app.js?v=5" defer></script>
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#07090F">
+<meta name="description" content="SLE Data Engine · Autonomous RealTwin 科学基准生产总控台：S1–S7 端到端流水线、36 路 Worker 实时作战矩阵、御三家分层探针与待签核预分流台账。">
+<title>SLE Data Engine · RealTwin 实时生产总控台</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B1020'/%3E%3Cpath d='M16 5l2.2 8.8L27 16l-8.8 2.2L16 27l-2.2-8.8L5 16l8.8-2.2z' fill='%23F3C969'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css?v=6">
+<script src="./app.js?v=6" defer></script>
 </head>
 <body id="top">
-<header>
-  <div class="wrap top">
-    <div class="mark">
-      <svg width="29" height="29" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-        <circle cx="15" cy="15" r="12"/>
-        <ellipse rx="5.5" ry="12" cx="15" cy="15" transform="rotate(36 15 15)"/>
-        <path d="M3 15h24"/>
-      </svg>
-      <b>ALE</b><i></i>RealTwin 247 新题放量看板
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
+          <path d="M16 3.5l2.5 10L28.5 16l-10 2.5L16 28.5l-2.5-10L3.5 16l10-2.5z" fill="#F3C969"/>
+        </svg>
+      </div>
+      <div class="brand-copy">
+        <div class="brand-title"><b>SLE</b> <em>Data Engine</em></div>
+        <span class="brand-sub">Autonomous RealTwin Foundry &amp; S-Curve Calibration</span>
+      </div>
     </div>
-    <nav>
-      <a href="#realtwin-overview">批次分层 &amp; RealTwin 漏斗</a>
-      <a href="#signoff-queue">待专家签核台账</a>
-      <a href="https://jianyuanzhong.github.io/ale-synthesis/progress/" target="_blank" rel="noopener">早期纯合成归档看板 ↗</a>
-      <a href="https://ale-health.org/#global-health" target="_blank" rel="noopener">Health 官网 ↗</a>
-      <a href="https://ale-biology.org/taxonomy/index.html" target="_blank" rel="noopener">Biology 官网 ↗</a>
+
+    <nav class="topnav" aria-label="快速定位">
+      <a href="#sec-pipeline">01 · S1–S7 流水线</a>
+      <a href="#sec-workers">02 · 36 路 Worker 矩阵</a>
+      <a href="#sec-ledger">03 · 达标预分流台账</a>
+      <a href="#sec-taxonomy">04 · 247 学科与安全治理</a>
+      <button id="theme-toggle" type="button" class="btn ghost mini" title="切换黑曜深色 / 浅色学术主题">浅色模式</button>
     </nav>
   </div>
 </header>
 
-<div class="status-strip">
-  <div class="wrap status-inner">
-    <div class="live-meta">
+<div class="telemetry-bar">
+  <div class="wrap telemetry-inner">
+    <div class="tele-left">
       <span id="live-dot" class="dot idle" aria-hidden="true"></span>
-      <strong id="live-label">正在加载快照…</strong>
+      <strong id="live-label">正在连接实时快照…</strong>
       <span class="sep">·</span>
-      <span id="batch-meta">批次：—</span>
+      <span id="batch-meta">活跃批次：—</span>
       <span class="sep">·</span>
-      <span id="updated-at">更新时间：—</span>
+      <span id="updated-at">快照时间：—</span>
     </div>
-    <div class="live-controls">
-      <span id="worker-badge" class="pill muted">活跃 Worker：0</span>
-      <span id="queue-badge" class="pill muted">作业：0 运行 / 0 排队</span>
-      <button id="toggle-poll" type="button" class="mini">暂停自动刷新 (30s)</button>
-      <button id="refresh-now" type="button" class="mini solid">立即刷新</button>
+    <div class="tele-right">
+      <span id="worker-badge" class="badge teal">Worker：—</span>
+      <span id="drive-badge" class="badge blue">云盘直推：—</span>
+      <button id="toggle-poll" type="button" class="btn ghost mini">自动同步 (30s)</button>
+      <button id="refresh-now" type="button" class="btn gold mini">立即刷新</button>
     </div>
   </div>
 </div>
 
-<main class="wrap">
-  <section class="intro">
-    <div>
-      <div class="kicker" id="kicker">ALE V4 FULL-SCALE PRODUCTION · HEALTH / BIOLOGY</div>
-      <h1>数据合成实时进度看板</h1>
-      <p id="hero-summary">正在读取 21 个大类 / 110 个小类 / 247 个研究方向的最新合成快照…</p>
-      <div class="safety-bar" id="safety-pills"></div>
-      <div class="batches-strip" id="batches-strip" hidden></div>
+<main class="wrap main-stack">
+
+  <!-- HERO & 4 EXECUTIVE DECK CARDS -->
+  <section class="hero-block">
+    <div class="hero-head">
+      <div>
+        <div class="deck-kicker" id="kicker">SLE DATA ENGINE · AUTONOMOUS REALTWIN PRODUCTION</div>
+        <h1 class="deck-title">How we scale <em>RealTwin</em> benchmark rigor</h1>
+        <p class="deck-lead" id="hero-summary">
+          基于真实科研环境重铸 <code>w0 / w1</code> 双世界参数化真值，经防重合哈希硬门禁、禁联网红队盲测、御三家分层探针与跨家族学者卷宗终审，持续铸造零污染高难科学评测基准。
+        </p>
+      </div>
+      <div class="hero-tracks" id="track-bars"></div>
     </div>
-    <div class="comparison">
-      <div class="label"><b>双赛道合格覆盖</b><small>已产出合格题方向 / 可生产安全方向</small></div>
-      <div id="track-bars"></div>
+
+    <div class="exec-grid" id="exec-kpis" aria-label="四大核心总览指标"></div>
+  </section>
+
+  <!-- PART 01: S1 -> S7 PIPELINE CONVEYOR BELT -->
+  <section id="sec-pipeline" class="deck-card">
+    <div class="section-head">
+      <div>
+        <div class="deck-kicker">PART 01 · END-TO-END PIPELINE CONVEYOR</div>
+        <h2>S1 → S7 端到端生产流水线 <small>点击 S3–S6 任意工序站可联动筛选下方正在执行该工序的 Worker</small></h2>
+      </div>
+      <div class="section-actions">
+        <button id="clear-stage-filter" type="button" class="btn ghost mini" hidden>显示全部 36 路 Worker ✕</button>
+      </div>
+    </div>
+
+    <div id="pipeline-conveyor" class="conveyor-grid" role="list" aria-label="S1 到 S7 流水线站点"></div>
+
+    <div id="pipeline-loops" class="conveyor-loops"></div>
+  </section>
+
+  <!-- PART 02: LIVE 36-WORKER FLEET MATRIX -->
+  <section id="sec-workers" class="deck-card">
+    <div class="section-head">
+      <div>
+        <div class="deck-kicker">PART 02 · LIVE FLEET TELEMETRY</div>
+        <h2>36 路 Worker 实时作战工位墙 <small id="worker-time">每卡片对应 1 个独立守护进程，工时每秒实时跳动</small></h2>
+      </div>
+      <div class="section-actions">
+        <input id="worker-search" type="search" class="input mini-input" placeholder="搜工位 / 题号 / 方向…" autocomplete="off" aria-label="搜索 Worker">
+        <div class="seg-group" role="group" aria-label="Worker 视图切换">
+          <button id="btn-worker-grid" type="button" class="seg active">6×6 工位矩阵</button>
+          <button id="btn-worker-table" type="button" class="seg">紧凑明细表</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="worker-slot-pills" class="slot-strip"></div>
+    <div id="worker-filter-bar" class="filter-pills" role="tablist" aria-label="按工序筛选 Worker"></div>
+
+    <div id="worker-grid" class="worker-matrix"></div>
+
+    <div id="worker-table-wrap" class="table-scroll" hidden>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>工位 ID</th>
+            <th>状态</th>
+            <th>当前工序 / 队列</th>
+            <th>研究方向</th>
+            <th>当前攻关题目 (脱敏 Slug)</th>
+            <th class="num">本单已运行</th>
+            <th class="num">心跳延迟</th>
+            <th class="num">累计完成单数</th>
+          </tr>
+        </thead>
+        <tbody id="worker-table-body"></tbody>
+      </table>
     </div>
   </section>
 
-  <section class="kpi-section" aria-label="核心生产指标">
-    <div class="kpi-grid" id="kpi-grid"></div>
-  </section>
-
-  <section id="realtwin-overview" class="realtwin-section" aria-label="RealTwin 批次分层与质量门禁">
-    <article class="card" style="margin-bottom:14px">
-      <div class="card-head">
-        <h2>批次分层治理、题源镜像与云盘直推状态</h2>
-        <small>严格隔离 Active RealTwin 正式新题批次与两类历史归档批次（历史归档不计入上方覆盖率 KPI）</small>
-      </div>
-      <div id="batch-tiers-grid" class="tiers-grid"></div>
-      <div id="source-drive-strip" class="source-drive-strip"></div>
-    </article>
-
-    <div class="analytics-grid">
-      <article class="card">
-        <div class="card-head">
-          <h2>RealTwin 端到端阶段漏斗 (S4 → S9)</h2>
-          <small>S4 双世界重铸 → S5 防 SLE → S7 Harbor T01–T19 → S7b 反捷径 → S6 分层探针 → S8a 学者初审 → S9</small>
-        </div>
-        <div id="realtwin-funnel-chart" class="bar-list"></div>
-      </article>
-
-      <article class="card">
-        <div class="card-head">
-          <h2>防 SLE 重合硬门禁相似度分布 &amp; 诚实费用台账</h2>
-          <small>生产级哈希库精确 SHA + TF-IDF 余弦 (&lt;0.25) + 5-gram (&lt;0.08) + 反菜谱静态门禁</small>
-        </div>
-        <div id="anti-sle-summary" class="nov-kpis"></div>
-        <div id="anti-sle-hist" class="bar-list compact" style="margin-top:10px"></div>
-        <div id="honest-cost-strip" class="honest-cost-strip"></div>
-      </article>
-    </div>
-  </section>
-
-  <section class="analytics-grid" aria-label="流水线与质量总览">
-    <article class="card">
-      <div class="card-head">
-        <h2>在制状态分布 (S0–S10 实时快照)</h2>
-        <small>各活跃任务当前所处阶段与控制状态</small>
-      </div>
-      <div id="funnel-chart" class="bar-list"></div>
-    </article>
-
-    <article class="card">
-      <div class="card-head">
-        <h2>御三家分层探针实测表现与数据池归属</h2>
-        <small>Gemini 4 Carbon (T1) → Claude Opus 5.5 (T2) → Codex GPT-6.2-sol (T3) · solve_timeout ≠ D4</small>
-      </div>
-      <div class="split-sub">
+  <!-- PART 03: EVALUATION RIGOR — QUALIFIED LEDGER + 3-MODEL & NOVELTY -->
+  <section id="sec-ledger" class="rigor-grid">
+    <article class="deck-card rigor-main">
+      <div class="section-head">
         <div>
-          <h3>难度分级 (D4–D1 / Unknown)</h3>
-          <div id="difficulty-chart" class="bar-list compact"></div>
+          <div class="deck-kicker">PART 03 · EVALUATION RIGOR &amp; PRE-SIGNOFF</div>
+          <h2>S7 达标待签核 &amp; 完结新题台账 <small>人工签核前不自动晋升 Gold；展示预分流去向、w0/w1 泛化与防重合余弦</small></h2>
         </div>
-        <div>
-          <h3>数据池归属 (S9) &amp; 待签核预分流</h3>
-          <div id="allocation-chart" class="bar-list compact"></div>
-          <div id="pre-signoff-strip" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
+        <div class="filter-pills" id="signoff-filters">
+          <button type="button" class="pill-btn active" data-alloc-filter="all">全部完结</button>
+          <button type="button" class="pill-btn" data-alloc-filter="PENDING_EXPERT_SIGNOFF">待专家签核</button>
+          <button type="button" class="pill-btn" data-alloc-filter="PROP_ALE_GOLD">拟 → Gold</button>
+          <button type="button" class="pill-btn" data-alloc-filter="PROP_ALE_RESERVE">拟 → Reserve</button>
+          <button type="button" class="pill-btn" data-alloc-filter="PROP_PARTNER_BENCHMARK">拟 → Partner</button>
+          <button type="button" class="pill-btn" data-alloc-filter="TRAINING">D1 训练池</button>
         </div>
       </div>
-      <div id="probe-matrix-strip" class="probe-strip"></div>
-      <div id="loop-counters" class="loop-counters"></div>
-    </article>
-  </section>
 
-  <section id="signoff-queue" class="signoff-section" aria-label="待专家签核与完结新题台账">
-    <article class="card" style="margin-bottom:18px">
-      <div class="card-head">
-        <div>
-          <h2>PENDING_EXPERT_SIGNOFF 待专家签核队列 &amp; RealTwin 完结新题台账</h2>
-          <small>展示已跑完 S4–S9 全链路新题的御三家实测得分、w0/w1 双世界泛化、防 SLE 最大余弦与云盘同步文件数（题面/真值/云盘子链已脱敏隐藏）</small>
-        </div>
-        <div class="signoff-filters" id="signoff-filters">
-          <button type="button" class="mini solid" data-alloc-filter="all">全部完结题</button>
-          <button type="button" class="mini" data-alloc-filter="PENDING_EXPERT_SIGNOFF">待专家签核</button>
-          <button type="button" class="mini" data-alloc-filter="PROP_ALE_GOLD">拟 → Gold</button>
-          <button type="button" class="mini" data-alloc-filter="PROP_ALE_RESERVE">拟 → Reserve</button>
-          <button type="button" class="mini" data-alloc-filter="PROP_PARTNER_BENCHMARK">拟 → Partner</button>
-          <button type="button" class="mini" data-alloc-filter="TRAINING">训练分流 (D1)</button>
-        </div>
-      </div>
       <div class="table-scroll">
-        <table class="data-table compact-table">
+        <table class="data-table">
           <thead>
             <tr>
-              <th>批次 / 题号 (脱敏 Slug)</th>
-              <th>研究方向 / 复用级</th>
-              <th>RealTwin 变换 &amp; 加难</th>
-              <th>S7 / S7b 反捷径</th>
+              <th>题号 (脱敏 Slug) / 批次</th>
+              <th>研究方向 / 算力</th>
+              <th>变换 &amp; 加难</th>
+              <th>S4 / S5 盲测</th>
               <th>T1 Gemini 4 Carbon</th>
               <th>T2 Claude Opus 5.5</th>
               <th>T3 Codex GPT-6.2-sol</th>
-              <th>难度裁决</th>
-              <th>S8a 学者初审</th>
-              <th>防 SLE 余弦 / 5g</th>
-              <th>S9 归属 &amp; 云盘直推</th>
+              <th>难度 / 学者</th>
+              <th>防重合余弦</th>
+              <th>预分流 &amp; 云盘直推</th>
             </tr>
           </thead>
           <tbody id="completed-ledger-body"></tbody>
         </table>
       </div>
     </article>
+
+    <aside class="rigor-side">
+      <article class="deck-card">
+        <div class="deck-kicker">01 · THREE-TIER FRONTIER PROBES</div>
+        <h3 class="side-title">御三家分层探针 &amp; 诚实账单</h3>
+        <p class="side-note">全程断网沙箱隔离 · <code>solve_timeout ≠ D4</code> · 未回传账单如实标“未上报”</p>
+        <div id="probe-matrix-cards" class="stack-list"></div>
+      </article>
+
+      <article class="deck-card">
+        <div class="deck-kicker">02 · ZERO CONTAMINATION GATE</div>
+        <h3 class="side-title">防重合哈希硬门禁余弦分布</h3>
+        <div id="anti-sle-kpis" class="mini-kpi-grid"></div>
+        <div id="anti-sle-hist" class="bar-list" style="margin-top:10px"></div>
+      </article>
+
+      <article class="deck-card">
+        <div class="deck-kicker">03 · BATCH STRATIFICATION</div>
+        <h3 class="side-title">批次分层隔离治理</h3>
+        <div id="batch-tiers-box" class="stack-list"></div>
+      </article>
+    </aside>
   </section>
 
-  <section class="main-tabs-wrap">
-    <div class="main-tabs" role="tablist" aria-label="核心视图切换">
-      <button type="button" role="tab" data-panel="discipline" aria-selected="true">1. 学科覆盖（Field / Area / Direction 全指标）</button>
-      <button type="button" role="tab" data-panel="capability" aria-selected="false">2. 能力覆盖、算力队列与 Worker 心跳</button>
-      <button type="button" role="tab" data-panel="quality" aria-selected="false">3. 生产质量、生物安全台账与实时动态</button>
-    </div>
+  <!-- PART 04: COLLAPSIBLE 247-DIRECTION TAXONOMY & BIOSECURITY DRAWER -->
+  <section id="sec-taxonomy" class="deck-card">
+    <details id="taxonomy-drawer" class="drawer">
+      <summary class="drawer-summary">
+        <div>
+          <div class="deck-kicker">PART 04 · FULL 247-DIRECTION TAXONOMY &amp; BIOSECURITY LEDGER</div>
+          <h2>展开查看 21 大类 / 110 小类 / 247 研究方向覆盖明细、队列诊断与生物安全台账</h2>
+        </div>
+        <span class="btn ghost mini drawer-indicator">展开明细 ▾</span>
+      </summary>
+
+      <div class="drawer-body">
+        <div class="sub-tabs" role="tablist" aria-label="底层明细切换">
+          <button type="button" class="seg active" data-subpanel="discipline">1. 247 学科方向下钻与 CSV 导出</button>
+          <button type="button" class="seg" data-subpanel="queues">2. 资源队列、Harbor 验收项与流转日志</button>
+          <button type="button" class="seg" data-subpanel="safety">3. 生物安全门禁与复核台账</button>
+        </div>
+
+        <!-- Subpanel 1: Discipline Table -->
+        <div id="subpanel-discipline" class="subpanel">
+          <div class="level-cards" id="level-views">
+            <button type="button" data-level="fields" aria-pressed="true"><b>大类 (Field)</b><span id="cnt-fields">—</span><small id="pct-fields">—</small></button>
+            <button type="button" data-level="areas" aria-pressed="false"><b>小类 (Area)</b><span id="cnt-areas">—</span><small id="pct-areas">—</small></button>
+            <button type="button" data-level="directions" aria-pressed="false"><b>研究方向 (Direction)</b><span id="cnt-directions">—</span><small id="pct-directions">—</small></button>
+          </div>
+
+          <div class="filters-row">
+            <input id="q" type="search" class="input" placeholder="搜索方向 ID、名称、大类、小类或备注…" autocomplete="off">
+            <select id="f-track" class="select">
+              <option value="">全部赛道 (Health + Biology)</option>
+              <option value="Health">Health 赛道</option>
+              <option value="Biology">Biology 赛道</option>
+            </select>
+            <select id="f-field" class="select"><option value="">全部大类 (21)</option></select>
+            <select id="f-area" class="select"><option value="">全部小类 (110)</option></select>
+            <select id="f-route" class="select">
+              <option value="">全部路线</option>
+              <option value="A">路线 A · 直接环境重铸</option>
+              <option value="B">路线 B · 邻近迁移重铸</option>
+              <option value="P">路线 P · 合作伙伴专供</option>
+              <option value="C">路线 C · 空白冻结方向</option>
+              <option value="R">路线 R · 双用途受控审查</option>
+            </select>
+            <select id="f-safety" class="select">
+              <option value="">全部安全状态</option>
+              <option value="safe">可生产 (Safe)</option>
+              <option value="approved_scoped">条件准入 (Scoped Safe)</option>
+              <option value="needs_review">待复核 (Needs Review)</option>
+              <option value="skipped_safety">生物安全跳过 (Skipped)</option>
+            </select>
+            <select id="f-cov" class="select">
+              <option value="">全部生产状态</option>
+              <option value="covered">已有达标题</option>
+              <option value="in_progress">在制加工中</option>
+              <option value="uncovered_safe">安全待覆盖</option>
+              <option value="has_blocked">存在阻塞</option>
+            </select>
+            <button id="reset-filters" type="button" class="btn ghost mini">重置</button>
+            <button id="export-csv" type="button" class="btn gold mini">导出 CSV ↓</button>
+          </div>
+
+          <div id="trail" class="trail"></div>
+          <div class="table-meta">
+            <span id="table-count">正在加载…</span>
+            <span>点击大类/小类名称可逐级下钻；ALE / Reserve / Partner 列均含待签核预分流题数。</span>
+          </div>
+
+          <div class="table-scroll">
+            <table id="discipline-table" class="data-table">
+              <thead id="discipline-head"></thead>
+              <tbody id="discipline-body"></tbody>
+            </table>
+          </div>
+          <div id="empty-state" class="empty" hidden>暂无匹配记录。<button id="empty-reset" type="button" class="btn ghost mini">重置筛选</button></div>
+        </div>
+
+        <!-- Subpanel 2: Queues, T01-T19 & Events -->
+        <div id="subpanel-queues" class="subpanel" hidden>
+          <div class="two-col">
+            <div class="inner-box">
+              <h3>六大底层算力队列</h3>
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr><th>队列</th><th class="num">Queued</th><th class="num">Running</th><th class="num">Stale</th><th class="num">Done</th><th class="num">Failed</th></tr>
+                  </thead>
+                  <tbody id="queue-body"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="inner-box">
+              <h3>最近阶段流转事件（最新 40 条）</h3>
+              <div id="events-list" class="events-list"></div>
+            </div>
+          </div>
+          <div class="inner-box" style="margin-top:14px">
+            <h3>Harbor v1.4 容器技术验收单项通过率 (T01–T19)</h3>
+            <div id="validation-checks" class="checks-grid"></div>
+          </div>
+        </div>
+
+        <!-- Subpanel 3: Biosecurity Audit -->
+        <div id="subpanel-safety" class="subpanel" hidden>
+          <div class="inner-box" style="margin-bottom:14px">
+            <h3>阻塞与退修方向诊断</h3>
+            <div id="blocked-list"></div>
+          </div>
+          <div class="inner-box">
+            <h3 id="safety-audit-title">生物安全门禁与可回滚复核台账</h3>
+            <p class="side-note" id="safety-audit-sub">仅公示高层次治理状态，不生成亦不展示任何敏感细节</p>
+            <div class="table-scroll" style="margin-top:10px">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Direction ID</th><th>赛道 / 大类</th><th>研究方向</th><th>路线</th><th>处置状态</th><th>治理说明</th></tr>
+                </thead>
+                <tbody id="safety-audit-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </details>
   </section>
 
-  <!-- Panel 1: Discipline Coverage -->
-  <section id="panel-discipline" class="panel">
-    <div class="views" id="level-views" aria-label="统计层级">
-      <button type="button" data-level="fields" aria-pressed="true"><b>大类 (Field)</b><span id="cnt-fields">—</span><small id="pct-fields">—</small></button>
-      <button type="button" data-level="areas" aria-pressed="false"><b>小类 (Area)</b><span id="cnt-areas">—</span><small id="pct-areas">—</small></button>
-      <button type="button" data-level="directions" aria-pressed="false"><b>研究方向 (Direction)</b><span id="cnt-directions">—</span><small id="pct-directions">—</small></button>
-    </div>
-
-    <section class="tools" aria-label="筛选与检索">
-      <div class="filters">
-        <input id="q" type="search" placeholder="搜索方向 ID、名称、大类、小类或备注…" autocomplete="off" aria-label="关键词搜索">
-        <select id="f-track" aria-label="赛道">
-          <option value="">全部赛道 (Health + Biology)</option>
-          <option value="Health">Health 赛道</option>
-          <option value="Biology">Biology 赛道</option>
-        </select>
-        <select id="f-field" aria-label="大类"><option value="">全部大类 (21)</option></select>
-        <select id="f-area" aria-label="小类"><option value="">全部小类 (110)</option></select>
-        <select id="f-route" aria-label="路线">
-          <option value="">全部路线</option>
-          <option value="A">路线 A · 公开数据自洽</option>
-          <option value="B">路线 B · 受控仿真/合成</option>
-          <option value="P">路线 P · 合作伙伴专供</option>
-          <option value="C">路线 C · 复合计算验证</option>
-          <option value="R">路线 R · 双用途受控审查</option>
-        </select>
-        <select id="f-safety" aria-label="安全状态">
-          <option value="">全部安全状态</option>
-          <option value="safe">可生产 (Safe)</option>
-          <option value="approved_scoped">条件准入 (Scoped Safe)</option>
-          <option value="needs_review">待复核 (Needs Review)</option>
-          <option value="skipped_safety">生物安全跳过 (Skipped)</option>
-        </select>
-        <select id="f-cov" aria-label="覆盖状态">
-          <option value="">全部生产状态</option>
-          <option value="covered">已有合格题</option>
-          <option value="in_progress">已入队在制 / 已试跑</option>
-          <option value="uncovered_safe">安全但暂无合格题</option>
-          <option value="has_blocked">存在阻塞</option>
-        </select>
-        <button id="reset-filters" type="button" class="plain">重置筛选</button>
-        <button id="export-csv" type="button" class="solid">导出当前视图 CSV ↓</button>
-      </div>
-      <div id="trail" class="trail"></div>
-      <div class="summary-bar">
-        <span id="table-count" aria-live="polite">正在加载…</span>
-        <span class="hint-text">点击大类/小类名称可逐级下钻；水平滚动可查看全部 16 项 v4 指标列。</span>
-      </div>
-    </section>
-
-    <div class="table-scroll">
-      <table id="discipline-table" class="data-table">
-        <thead id="discipline-head"></thead>
-        <tbody id="discipline-body"></tbody>
-      </table>
-    </div>
-    <div id="empty-state" class="empty" hidden>当前筛选条件下暂无匹配记录。<button id="empty-reset" type="button" class="plain">重置筛选</button></div>
-  </section>
-
-  <!-- Panel 2: Capability & Queues -->
-  <section id="panel-capability" class="panel" hidden>
-    <div class="two-col">
-      <article class="card">
-        <div class="card-head">
-          <h2>Q1–Q5 任务类型分布</h2>
-          <small>同方向多样性槽位覆盖</small>
-        </div>
-        <div id="qslot-chart" class="bar-list"></div>
-      </article>
-
-      <article class="card">
-        <div class="card-head">
-          <h2>六大资源队列实时状态</h2>
-          <small>排队 / 运行 / 待回收租约 / 完成 / 失败</small>
-        </div>
-        <div class="table-scroll">
-          <table class="data-table compact-table">
-            <thead>
-              <tr><th>队列</th><th class="num">Queued</th><th class="num">Running</th><th class="num">Stale Lease</th><th class="num">Done</th><th class="num">Failed</th></tr>
-            </thead>
-            <tbody id="queue-body"></tbody>
-          </table>
-        </div>
-      </article>
-    </div>
-
-    <div class="two-col">
-      <article class="card">
-        <div class="card-head">
-          <h2>科研能力标签 Top 25</h2>
-          <small>跨任务能力覆盖</small>
-        </div>
-        <div id="cap-tags" class="tag-cloud"></div>
-      </article>
-
-      <article class="card">
-        <div class="card-head">
-          <h2>远端 Worker 心跳表</h2>
-          <small>进程存活核验与当前作业</small>
-        </div>
-        <div class="table-scroll">
-          <table class="data-table compact-table">
-            <thead>
-              <tr><th>Worker ID</th><th>主机</th><th>状态</th><th>队列</th><th>最近心跳</th><th>当前作业</th></tr>
-            </thead>
-            <tbody id="worker-body"></tbody>
-          </table>
-        </div>
-      </article>
-    </div>
-
-    <article class="card" style="margin-top:16px">
-      <div class="card-head">
-        <h2>T01–T16 内部技术验收单项通过率</h2>
-        <small>按 S7 技术验收回执聚合</small>
-      </div>
-      <div id="validation-checks" class="checks-grid"></div>
-    </article>
-  </section>
-
-  <!-- Panel 3: Quality & Live Events -->
-  <section id="panel-quality" class="panel" hidden>
-    <div class="two-col">
-      <article class="card">
-        <div class="card-head">
-          <h2>阻塞与退修方向诊断</h2>
-          <small>按阻塞任务数排序</small>
-        </div>
-        <div id="blocked-list"></div>
-      </article>
-
-      <article class="card">
-        <div class="card-head">
-          <h2>实时状态跃迁日志（最近 40 条）</h2>
-          <small>S0 → S10 阶段流转记录</small>
-        </div>
-        <div id="events-list" class="events-list"></div>
-      </article>
-    </div>
-
-    <article class="card" style="margin-top:16px">
-      <div class="card-head">
-        <h2 id="safety-audit-title">生物安全门禁与可回滚复核台账</h2>
-        <small id="safety-audit-sub">仅公示高层次分类状态，不生成亦不展示任何高风险技术细节</small>
-      </div>
-      <div class="table-scroll">
-        <table class="data-table compact-table">
-          <thead>
-            <tr><th>Direction ID</th><th>赛道 / 大类</th><th>研究方向</th><th>路线</th><th>处置状态</th><th>治理说明</th></tr>
-          </thead>
-          <tbody id="safety-audit-body"></tbody>
-        </table>
-      </div>
-    </article>
-  </section>
-
-  <footer>
+  <footer class="footer">
     <div id="privacy-note">仅展示脱敏聚合进度与方向级统计指标；题面、真值、评分器、模型轨迹与云盘子目录直链均不对外公开。</div>
-    <div class="foot-links">ALE 247 RealTwin 合成基础设施 · 21 大类 / 110 小类 / 247 研究方向 · <a href="https://jianyuanzhong.github.io/ale-synthesis/progress/" target="_blank" rel="noopener">早期纯合成归档看板 ↗</a> · <a href="#top">回到顶部 ↑</a></div>
+    <div class="foot-links">
+      <b>SLE Data Engine</b> · Autonomous RealTwin Task Foundry · 21 大类 / 110 小类 / 247 研究方向 ·
+      <a href="https://jianyuanzhong.github.io/ale-synthesis/progress/" target="_blank" rel="noopener">早期纯合成归档页 ↗</a> ·
+      <a href="#top">回到顶部 ↑</a>
+    </div>
   </footer>
+
 </main>
+
 <div id="notice" role="status" hidden></div>
 </body>
 </html>
