@@ -168,6 +168,8 @@
   function workerMatchesFilter(w, filterKey) {
     const grp = classifyWorker(w).key;
     if (filterKey === "all") return true;
+    if (filterKey === "draining") return Boolean(w && w._isDraining);
+    if (filterKey === "fresh_code") return Boolean(w && !w._isDraining);
     if (filterKey === "probe_review") return grp === "probe" || grp === "review";
     return grp === filterKey;
   }
@@ -450,7 +452,7 @@
         unit: "已重铸",
         running: sj.architectRunning,
         queued: sj.architectQueued,
-        sub: "Codex + w0/w1 真值",
+        sub: "双阶段耦合防秒解 · w0/w1",
         tone: "tone-violet",
         badgeCls: "violet",
         filterKey: "architect",
@@ -462,7 +464,7 @@
         unit: "容器过关",
         running: sj.verifyRunning,
         queued: sj.verifyQueued,
-        sub: `防重合已过 ${s4Novelty} · T01–T19`,
+        sub: `防重合 ${s4Novelty} · T01–T19 (4线程)`,
         tone: "tone-blue",
         badgeCls: "blue",
         filterKey: "verify",
@@ -474,7 +476,7 @@
         unit: "防弊过关",
         running: sj.cheatRunning,
         queued: sj.cheatQueued,
-        sub: "断网盲测 · 禁捷径猜题",
+        sub: "720s 限时断网 · 禁捷径猜题",
         tone: "tone-coral",
         badgeCls: "coral",
         filterKey: "cheat",
@@ -560,7 +562,8 @@
     const nov = rt.anti_sle_novelty || {};
     $("#pipeline-loops").innerHTML = `
       <div class="loops-left">
-        <strong style="color:var(--ink-2)">回流与分流支线：</strong>
+        <strong style="color:var(--ink-2)">调度与回流支线：</strong>
+        <span class="badge gold" title="优先消化在制验收、盲测、探针与退修/加难任务，再新开 S3 首轮造题">⚡ WIP 优先清尾调度</span>
         <span class="badge coral">↺ S6 过易自适应加难 → 回流 S3（排队 ${sj.hardeningQueued} · 累计 ${s.hardening_rounds_total || 0} 轮）</span>
         <span class="badge blue">🛠 S4/S5/学者退修 → 回流 S3（排队 ${sj.repairQueued} · 累计 ${s.repair_rounds_total || 0} 轮）</span>
         <span class="badge">⇢ 加难满轮仍 D1 → 训练池（已完结 ${m.training_eligible || 0} 题）</span>
@@ -591,6 +594,12 @@
     }));
     const asof = Number(b?.asof || Math.floor(Date.now() / 1000));
     const cap = b?.capacity || {};
+    const drainSet = new Set(Array.isArray(cap.drain_workers) ? cap.drain_workers : []);
+    rows.forEach((w) => {
+      w._isDraining = Boolean(w.draining || drainSet.has(w.id));
+    });
+    const drainingCnt = rows.filter((w) => w._isDraining).length;
+    const freshCnt = Math.max(0, rows.length - drainingCnt);
 
     const syncModeText = localBoard ? "本机直连 · 15s 刷新" : "公开快照 · 每 15 分钟云端推送 + 本地 30s 轮询";
     $("#worker-time").textContent = `${syncModeText} · 基准时刻 ${fmtTime(new Date(asof * 1000).toISOString())}`;
@@ -602,10 +611,21 @@
       `<span class="badge teal">在线 ${onlineCnt} / ${rows.length} · 运行 ${busyCnt}</span>`,
     ];
     if (cap.gemini_max) {
-      slotBadges.push(`<span class="badge gold">并发槽位 · Gemini ${cap.gemini_max} / Claude ${cap.claude_max || 8} / Codex造题 ${cap.codex_design_max || 5} / S4验收 ${cap.verifier_max || 5}</span>`);
+      slotBadges.push(
+        `<span class="badge gold">并发槽位 · Gemini ${cap.gemini_max} / Claude ${cap.claude_max || 8} / Codex造题 ${cap.codex_design_max || 7} / 探针池 ${cap.probe_queue_max || 27} / S4验收 ${cap.verifier_max || 5} / 终审 ${cap.review_max || 4}</span>`
+      );
     }
     if (b?.probes) {
       slotBadges.push(`<span class="badge blue">探针队列 · 运行 ${b.probes.running} / 封顶 ${b.probes.target} · 排队 ${b.probes.queued}</span>`);
+    }
+    if (cap.code_epoch) {
+      if (drainingCnt > 0) {
+        slotBadges.push(
+          `<span class="badge violet" title="无损滚动热更新：旧进程跑完当前在途任务后自动平滑重启加载新管线代码">⟳ 无损热更 · 已换新 ${freshCnt}/${rows.length}（排空待换 ${drainingCnt}）</span>`
+        );
+      } else {
+        slotBadges.push(`<span class="badge teal">✓ 管线热更 · ${rows.length}/${rows.length} 全员最新代码</span>`);
+      }
     }
     if (cap.load != null && cap.free_gib != null) {
       slotBadges.push(`<span class="badge">节点负载/核 ${cap.load} · 可用内存 ${cap.free_gib} GiB</span>`);
@@ -628,6 +648,10 @@
       ["review", `🟡 S6a 学者终审 (${grpCounts.review})`],
       ["idle", `⚪ 待命接力槽 (${grpCounts.idle})`],
     ];
+    if (cap.code_epoch && drainingCnt > 0) {
+      filterDefs.push(["fresh_code", `✨ 已切新代码 (${freshCnt})`]);
+      filterDefs.push(["draining", `⟳ 完结待换新 (${drainingCnt})`]);
+    }
     const fBar = $("#worker-filter-bar");
     fBar.innerHTML = filterDefs.map(([k, lbl]) => {
       const isAct = state.workerFilter === k || (state.workerFilter === "probe_review" && (k === "probe" || k === "review"));
@@ -662,17 +686,20 @@
           const wCode = /^ale-prod-\d+$/.test(w.id || "") ? `W${shortNum}` : w.id;
           const stLabel = w.state === "busy"
             ? (STAGE_LABELS[w.stage] || w.stage || "运行中")
-            : (w.state === "offline" ? "离线" : "接力待命");
+            : (w.state === "offline" ? "离线" : (w._isDraining ? "热更重启中" : (w.state === "paused" ? "弹性待命" : "接力待命")));
           const dName = w.direction ? (dirNames.get(w.direction) || w.direction) : "快速接力响应槽";
-          const slug = w.candidate || (w.state === "busy" ? "执行中…" : "等待前序站点过关任务…");
+          const slug = w.candidate || (w.state === "busy" ? "执行中…" : (w._isDraining ? "等待守护进程滚动热更重启…" : "等待前序站点过关任务…"));
           const elap = computeWorkerElapsedSec(w, asof);
           const elapHtml = elap != null
             ? `<span data-live-since="${Number(w.since)}" data-live-asof="${asof}">已跑 ${fmtDuration(elap)}</span>`
             : `<span>心跳 ${w.age != null ? fmtDuration(w.age) : "—"}</span>`;
           const dotCls = w.state === "busy" ? "live" : (w.state === "offline" ? "err" : "idle");
+          const drainChip = w._isDraining && w.state === "busy"
+            ? `<span class="drain-tag" title="跑完当前在途任务后自动平滑重启加载新管线代码">⟳ 完结换新</span>`
+            : "";
 
           return `
-            <div class="w-tile ${grp.tileCls}" title="${esc(w.id)} · ${esc(dName)} · ${esc(slug)}">
+            <div class="w-tile ${grp.tileCls}" title="${esc(w.id)} · ${esc(dName)} · ${esc(slug)}${w._isDraining ? " · 跑完当前任务后自动热更重启" : ""}">
               <div class="w-head">
                 <span class="w-id"><span class="dot ${dotCls}"></span>${esc(wCode)}</span>
                 <span class="badge ${grp.badgeCls} w-stage">${esc(stLabel)}</span>
@@ -683,7 +710,7 @@
               </div>
               <div class="w-foot">
                 ${elapHtml}
-                <span>累计 ${Number(w.done || 0)} 单</span>
+                <span style="display:inline-flex;align-items:center;gap:4px">${drainChip}<span>累计 ${Number(w.done || 0)} 单</span></span>
               </div>
             </div>
           `;
@@ -692,16 +719,21 @@
 
     $("#worker-table-body").innerHTML = visible.map((w) => {
       const grp = classifyWorker(w);
-      const stLabel = w.state === "busy" ? (STAGE_LABELS[w.stage] || w.stage) : (w.state === "offline" ? "离线" : "待命");
+      const stLabel = w.state === "busy"
+        ? (STAGE_LABELS[w.stage] || w.stage)
+        : (w.state === "offline" ? "离线" : (w._isDraining ? "热更重启中" : "待命"));
       const dName = w.direction ? (dirNames.get(w.direction) || w.direction) : "—";
       const elap = computeWorkerElapsedSec(w, asof);
       const elapTd = elap != null
         ? `<span data-live-since="${Number(w.since)}" data-live-asof="${asof}">${fmtDuration(elap)}</span>`
         : "—";
+      const drainBadge = w._isDraining
+        ? ` <span class="drain-tag" title="跑完当前任务后平滑重启">⟳待换新</span>`
+        : "";
       return `
         <tr>
           <td><code>${esc(w.id)}</code></td>
-          <td><span class="badge ${w.state === "busy" ? "teal" : ""}">${w.state === "busy" ? "运行中" : (w.state === "offline" ? "离线" : "待命")}</span></td>
+          <td><span class="badge ${w.state === "busy" ? "teal" : ""}">${w.state === "busy" ? "运行中" : (w.state === "offline" ? "离线" : "待命")}</span>${drainBadge}</td>
           <td><span class="badge ${grp.badgeCls}">${esc(stLabel)}</span> <small style="color:var(--dim)">${esc(w.queue || "")}</small></td>
           <td>${esc(dName)} <small style="color:var(--dim)">${esc(w.direction || "")}</small></td>
           <td><code>${esc(w.candidate || "—")}</code></td>

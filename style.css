@@ -689,6 +689,19 @@ button, select { cursor: pointer; }
 .w-tile.w-probe { border-color: var(--teal-border); }
 .w-tile.w-review { border-color: var(--gold-border); }
 .w-tile.w-idle { opacity: 0.68; }
+.drain-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 650;
+  color: var(--gold);
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-border);
+  border-radius: 999px;
+  padding: 0 5px;
+  white-space: nowrap;
+}
 
 .w-head {
   display: flex;
