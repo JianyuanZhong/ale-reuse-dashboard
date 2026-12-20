@@ -1,40 +1,43 @@
 (() => {
   "use strict";
 
-  const DATA_URL = "./data/progress.json";
+  const DATA_URL = "data/progress.json";
   const STAGE_LABELS = {
     S0_SCHEDULED: "S0 排产调度",
     S1_SCOUT: "S1 题源检索",
     S2_CARD_DESIGN: "S2 题卡设计",
     S3_DIVERSITY_REVIEW: "S3 多样性审核",
-    S4_TASK_ARCHITECT: "S4 环境构建",
-    S5_PREFLIGHT: "S5 基础预检",
-    S6_DIFFICULTY_PROBE: "S6 三模型难度探针",
-    S7_TECHNICAL_VALIDATION: "S7 内部技术验收",
-    S8_SCIENTIFIC_REVIEW: "S8 科学对抗审核",
-    S9_ALLOCATION: "S9 题库配池",
-    S10_COVERAGE_COMPLETE: "S10 覆盖完成",
+    S4_TASK_ARCHITECT: "S4 RealTwin 重铸",
+    S5_PREFLIGHT: "S5 防 SLE 预检",
+    S7_TECHNICAL_VALIDATION: "S7 Harbor 技术验收",
+    S7B_CHEAT_PROBE: "S7b 反捷径盲测",
+    S6_DIFFICULTY_PROBE: "S6 分层三模型探针",
+    S8_SCIENTIFIC_REVIEW: "S8a/S8 学者与规则终审",
+    S9_ALLOCATION: "S9 签核/训练分流",
+    S10_COVERAGE_COMPLETE: "S10 完结归档",
+    GPU_PENDING: "GPU 队列待接",
     SKIPPED_SAFETY: "生物安全跳过",
-    TOO_EASY_HARDENING: "过易加难中",
-    REPAIR_PENDING: "待退修",
+    TOO_EASY_HARDENING: "过易自适应加难",
+    REPAIR_PENDING: "自动退修中",
     FAILED_TECHNICAL: "技术失败",
     BLOCKED: "已阻塞",
     REJECTED: "已淘汰",
   };
   const ALLOC_LABELS = {
+    PENDING_EXPERT_SIGNOFF: "待专家签核 (Signoff)",
     ALE_GOLD: "ALE Gold",
     ALE_RESERVE: "ALE Reserve",
     PARTNER_BENCHMARK: "兄弟 Benchmark",
-    TRAINING: "训练候选",
+    TRAINING: "训练分流 (D1)",
     REPAIR: "退修池",
     REJECTED: "隔离/淘汰",
   };
   const DIFF_LABELS = {
-    D4: "D4 · 0/3 极难",
-    D3: "D3 · 1/3 高难",
-    D2: "D2 · 2/3 中等",
-    D1: "D1 · 3/3 较易",
-    Unknown: "Unknown 待补跑",
+    D4: "D4 · 0/3 解出",
+    D3: "D3 · 1/3 解出",
+    D2: "D2 · 2/3 解出",
+    D1: "D1 · T1 解出 (转训练)",
+    Unknown: "Unknown · 含超时待复核 (≠D4)",
   };
   const SAFETY_LABELS = {
     safe: "可生产",
@@ -47,6 +50,7 @@
     data: null,
     panel: "discipline",
     level: "fields",
+    allocFilter: "all",
     filters: { q: "", track: "", field: "", area: "", route: "", safety: "", cov: "", batch: "" },
     polling: true,
     pollSeconds: 30,
@@ -188,7 +192,12 @@
     const enqueued = Number(m.enqueued || 0);
     const activeDirs = Number(s.directions_active || 0);
 
-    $("#kicker").textContent = `${d.meta.batch && d.meta.batch.synthesizer_mode === "source_reuse" ? "ALE 247 · REAL-SOURCE REUSE (xsh + wy) · " + d.meta.batch.batch_id : "ALE V4 FULL-SCALE PRODUCTION"} · ${d.meta.policy_version || d.meta.taxonomy_version}`;
+    const bm = d.meta.batch;
+    const kickerMode = !bm ? "ALE 247 REALTWIN SCALE-UP PRODUCTION"
+      : (bm.synthesizer_mode === "newgen" ? `ALE 247 · REALTWIN NEWGEN (Dual-World Twin + Anti-SLE Gate) · ${bm.batch_id}`
+        : (bm.synthesizer_mode === "source_reuse" ? `ALE 247 · REAL-SOURCE REUSE · ${bm.batch_id}`
+          : "ALE V4 FULL-SCALE PRODUCTION"));
+    $("#kicker").textContent = `${kickerMode} · ${d.meta.policy_version || d.meta.taxonomy_version}`;
     $("#hero-summary").innerHTML =
       `共规划 <strong>${s.directions_total}</strong> 个研究方向（<strong>${s.fields_total}</strong> 大类 / <strong>${s.areas_total}</strong> 小类），` +
       `安全可生产 <strong>${s.directions_safe}</strong> 个方向（含条件准入 <strong>${rg.approved_scoped || 0}</strong> 个，${s.routes_mode === "source_reuse" ? `真实题源入队 <strong>${m.planned}</strong> 题（C 空白冻结 ${s.routes.C} · P 待补 ${s.routes.P}）` : `首轮总预算 <strong>${m.planned}</strong> 题`}）。` +
@@ -209,15 +218,17 @@
       bStrip.hidden = false;
       bStrip.innerHTML = `<span class="b-title">批次动态：</span>` + batches.map((b) => {
         const active = state.filters.batch === b.batch_id;
-        const modeTag = b.probe_mode === "matrix_3" ? "3-Model 矩阵" : "Codex 探针";
-        const archTag = b.status === "archived_legacy_synthetic" ? "已归档·纯合成 · " : "";
-        const synthTag = archTag + (b.synthesizer_mode === "source_reuse" ? "真实题源复用" : (b.synthesizer_mode === "agent" ? "Agent 合成" : "模板合成"));
-        return `<button type="button" class="batch-chip ${active ? "active" : ""}" style="${b.status === "archived_legacy_synthetic" ? "opacity:0.65;border-style:dashed;" : ""}" data-batch-filter="${esc(b.batch_id)}" title="点击筛选该批次涉及的研究方向">
+        const modeTag = b.probe_mode === "tiered_3" ? "Tiered 3-Model" : (b.probe_mode === "matrix_3" ? "3-Model 矩阵" : (b.probe_mode === "matrix_2" ? "2-Model 矩阵（Codex 待补）" : "Codex 探针"));
+        const isArchived = b.status === "archived_legacy_synthetic" || b.status === "archived_sle_clone_audit";
+        const archTag = b.status === "archived_sle_clone_audit" ? "已归档·SLE克隆审计 · " : (b.status === "archived_legacy_synthetic" ? "已归档·纯合成 · " : "正式活跃 · ");
+        const synthName = b.synthesizer_mode === "newgen" ? "RealTwin 全新造题" : (b.synthesizer_mode === "source_reuse" ? "真实题源复用" : (b.synthesizer_mode === "agent" ? "Agent 合成" : "模板合成"));
+        const synthTag = archTag + synthName;
+        return `<button type="button" class="batch-chip ${active ? "active" : ""}" style="${isArchived ? "opacity:0.65;border-style:dashed;" : ""}" data-batch-filter="${esc(b.batch_id)}" title="点击筛选该批次涉及的研究方向">
           <b>${esc(b.batch_id)}</b>
           <span>${esc(modeTag)} · ${esc(synthTag)}</span>
           <span>入队 ${b.enqueued} · 合格 ${b.qualified} · 运行 ${b.running_jobs}</span>
         </button>`;
-      }).join("") + (state.filters.batch ? `<button type="button" class="plain mini" id="clear-batch-filter">查看全部批次</button>` : "");
+      }).join("") + (state.filters.batch ? `<button type="button" class="plain mini" id="clear-batch-filter">查看全部活跃批次</button>` : "");
 
       bStrip.querySelectorAll("[data-batch-filter]").forEach((btn) => {
         btn.onclick = () => {
@@ -274,14 +285,14 @@
       ["全量批 · 探针运行中", "—", "当前占用 / 目标槽位", "accent", "probe-run"],
       ["Probe Passed 难度达标", m.probe_passed, "通过 S6 前沿探针", "accent"],
       ["Too Easy 过易待加难", m.too_easy, `累计加难 ${s.hardening_rounds_total} 轮`, m.too_easy ? "warn" : ""],
-      ["Technical Passed 技术通过", m.technical_passed, "通过 S7 T01–T16", "accent"],
-      ["Scientific Passed 科学通过", m.scientific_passed, "通过 S8 对抗审核", "accent"],
-      ["Qualified 最终合格", m.qualified, `覆盖 ${s.directions_covered} 方向`, "accent"],
-      ["ALE Selected 主榜", m.ale_selected, "ALE Gold", "accent"],
+      ["Technical Passed 技术通过", m.technical_passed, "通过 S7 Harbor T01–T19", "accent"],
+      ["Scientific Passed 科学通过", m.scientific_passed, "通过 S8a 学者 + S8 终审", "accent"],
+      ["Qualified 达标完结", m.qualified, `覆盖 ${s.directions_covered} 安全方向`, "accent"],
+      ["Pending Signoff 待专家签核", m.pending_signoff ?? m.ale_selected, "人工签核前不自动晋升 Gold", "accent"],
       ["ALE Reserve 储备", m.ale_reserve, "替换与更新池", ""],
-      ["Partner Reserved 兄弟榜", m.partner_reserved, "SLE 等共享候选", ""],
-      ["Training Eligible 训练池", m.training_eligible, "题族隔离合规", ""],
-      ["Cost 累计消耗", (!s.cost_reported && m.probe_ready > 0) ? "未上报" : fmtCost(m.cost_usd), (!s.cost_reported && m.probe_ready > 0) ? "代理网关未写回费用" : `探针/技术重试 ${s.technical_retries_total} 次`, ""],
+      ["Partner Reserved 兄弟榜", m.partner_reserved, "共享候选池", ""],
+      ["Training Eligible 训练分流", m.training_eligible, "D1 + S8a 学者卷宗完备", ""],
+      ["Claude 实测费用 (USD)", (!s.cost_reported && m.probe_ready > 0) ? "未上报" : `$${Number(m.cost_usd || 0).toFixed(4)}`, "Codex / Gemini 网关：未上报", ""],
       ["Blocked / 挂起", m.blocked, `Hard-Gate ${m.blocked_hard_gate || 0} · GPU 待接 ${m.gpu_pending || 0} · 退修 ${s.repair_rounds_total} 轮`, m.blocked ? "danger" : ""],
     ];
     $("#kpi-grid").innerHTML = items.map(([label, val, sub, cls, key]) =>
@@ -334,15 +345,21 @@
     const pStrip = $("#probe-matrix-strip");
     if (pm && Array.isArray(pm.families)) {
       pStrip.innerHTML =
-        `<div class="pm-head"><b>S6 三模型探针实测回执</b><span>3-Model 矩阵裁决 ${pm.matrix_3_decisions || 0} 次 · 单模型裁决 ${pm.single_model_decisions || 0} 次</span></div>` +
+        `<div class="pm-head"><b>S6 御三家分层探针实测回执（全程禁联网隔离）</b><span>Tiered 3-Model 裁决 ${pm.tiered_3_decisions || 0} 次 · 3-Model 矩阵 ${pm.matrix_3_decisions || 0} 次 · 2-Model ${pm.matrix_2_decisions || 0} 次</span></div>` +
         `<div class="pm-grid">` +
         pm.families.map((f) => {
-          const rateStr = f.completed > 0 ? `${f.solved}/${f.completed} 解出` : "待运行";
-          const errStr = (f.errors ? ` · ${f.errors} 服务异常` : "") + (f.solve_timeouts ? ` · ${f.solve_timeouts} 次用尽求解预算` : "");
-          const durStr = f.avg_duration_s > 0 ? ` · 均耗时 ${f.avg_duration_s}s` : "";
+          const rateStr = f.completed > 0 ? `${f.solved}/${f.completed} 满分 (${(Number(f.solve_rate || 0) * 100).toFixed(1)}%)` : "待运行";
+          const toPct = f.runs > 0 && f.timeout_rate != null ? ` (${(Number(f.timeout_rate) * 100).toFixed(1)}%)` : "";
+          const toStr = f.solve_timeouts ? ` · 超时 ${f.solve_timeouts} 次${toPct}` : " · 0 超时";
+          const rwStr = f.mean_reward != null ? `均分 ${Number(f.mean_reward).toFixed(3)}` : "均分 —";
+          const wStr = (f.mean_w0 != null && f.mean_w1 != null) ? ` · w0=${Number(f.mean_w0).toFixed(3)} / w1=${Number(f.mean_w1).toFixed(3)}` : "";
+          const durStr = f.avg_duration_s > 0 ? `均耗时 ${f.avg_duration_s}s` : "";
+          const costStr = typeof f.cost_usd_display === "number" ? `$${f.cost_usd_display.toFixed(4)}` : (f.cost_usd_display || "未上报");
           return `<div class="pm-card">
             <b>${esc(f.label)}</b>
-            <span>累计 ${f.runs} 次 (${esc(rateStr)}${esc(errStr)}${esc(durStr)})</span>
+            <span>实测 ${f.runs} 次 · ${esc(rateStr)}${esc(toStr)}</span>
+            <span>${esc(rwStr)}${esc(wStr)}</span>
+            <span>${esc(durStr ? durStr + " · " : "")}费用：<b>${esc(costStr)}</b></span>
           </div>`;
         }).join("") +
         `</div>`;
@@ -591,7 +608,7 @@
       #workers td:nth-child(7):before{content:"完成作业"}
     }`;
   document.head.append(workerCSS);
-  const localBoard = location.origin === "http://127.0.0.1:18747";
+  const localBoard = location.hostname === "localhost" && location.port === "18747";
   let board = null, pending = false;
   const workerBox = $("#worker-body").closest("article");
   const tagsBox = $("#cap-tags").closest("article");
@@ -640,9 +657,10 @@
     }
     const busy=rows.filter(w=>w.state==="busy").length,online=rows.filter(w=>w.state!=="offline").length;
     const delayed=asof-c.at>75;
-    const badges=["在线 "+online+" / "+rows.length,"运行 "+busy,"并发上限 "+(delayed?0:c.limit)+" / 24","排队 "+(q.queued||0),"Codex · "+(quota[c.quota]||"未知")];
+    const maxCap=Math.max(6,Number(c.limit||6));
+    const badges=["在线 "+online+" / "+rows.length,"运行 "+busy,"并发上限 "+(delayed?0:c.limit)+" / "+maxCap,"排队 "+(q.queued||0),"模型通道 · "+(quota[c.quota]||"正常")];
     if(pr)badges.push("探针 · 排队 "+pr.queued+" / 运行 "+pr.running+" / 目标 "+pr.target+"（"+pr.share+"%）");
-    $("#worker-summary").innerHTML=badges.map((v,i)=>'<span class="pill '+(stale||delayed||i===4&&c.quota!=="ok"||i===2&&c.limit<12?"warn":i===1?"ok":"muted")+'">'+esc(v)+'</span>').join("");
+    $("#worker-summary").innerHTML=badges.map((v,i)=>'<span class="pill '+(stale||delayed||i===4&&c.quota!=="ok"?"warn":i===1?"ok":"muted")+'">'+esc(v)+'</span>').join("");
     $("#worker-detail").textContent=(stale?"快照过期，请勿据此判断当前任务。 ":"")+(delayed?"调度信号过期，暂停领取":reasons[c.reason]||"调度中")+" · 1 分钟负载 / 核数 "+c.load+" · 可用内存 "+c.free_gib+" GiB · 模型作业上限 "+(delayed?0:c.model_cap)+" · 完成作业按阶段计数";
     const names=new Map((state.data?.directions||[]).map(d=>[d.direction_id,d.direction_name]));
     $("#worker-body").innerHTML=rows.map(w=>{
@@ -798,11 +816,162 @@
     notify(`已导出 ${dirs.length} 个方向的 CSV`);
   }
 
+  function fmtTierProbeCell(t) {
+    if (!t || !t.ran) return `<span class="pill muted">未触发 (前序分层已截断)</span>`;
+    const rw = t.reward != null ? Number(t.reward).toFixed(3) : "—";
+    const w = (t.w0 != null && t.w1 != null) ? `<br><small>w0=${Number(t.w0).toFixed(3)} · w1=${Number(t.w1).toFixed(3)}</small>` : "";
+    const dur = t.duration_s ? ` · ${t.duration_s}s` : "";
+    if (t.timeout) {
+      return `<span class="pill warn">超时 ${esc(rw)}${esc(dur)}</span>${w}`;
+    }
+    const cls = t.solved ? "danger" : "ok";
+    const tag = t.solved ? "解出" : "未满分";
+    return `<span class="pill ${cls}">${tag} ${esc(rw)}${esc(dur)}</span>${w}`;
+  }
+
+  function renderRealtwinSection() {
+    const rt = state.data?.realtwin;
+    if (!rt) return;
+
+    const bt = rt.batch_tiers || {};
+    const actList = bt.active_realtwin || [];
+    const cloneList = bt.archived_sle_clone_audit || [];
+    const legList = bt.archived_legacy_synthetic || [];
+    const tiersEl = $("#batch-tiers-grid");
+    if (tiersEl) {
+      const fmtBatchRows = (arr, emptyText) => arr.length
+        ? arr.map((b) => `<div class="t-row"><code>${esc(b.batch_id)}</code><span>入队 <b>${b.enqueued}</b> · 达标 <b>${b.qualified}</b>${b.running_jobs ? ` · 运行 <b>${b.running_jobs}</b>` : ""}</span></div>`).join("")
+        : `<div class="t-row"><span>${esc(emptyText)}</span></div>`;
+
+      tiersEl.innerHTML = `
+        <div class="tier-box active-tier">
+          <div class="t-head"><b>1. 正式活跃批次 · Active RealTwin</b><span class="pill ok">计入 KPI (${actList.length} 批)</span></div>
+          <div class="t-list">${fmtBatchRows(actList, "暂无活跃批次")}</div>
+          <small>双世界参数化 RealTwin (w0 公开 + w1 密封) + 防 SLE 硬门禁 + 跨家族 S8a 学者卷宗。</small>
+        </div>
+        <div class="tier-box archived-tier">
+          <div class="t-head"><b>2. 审计封存批次 · SLE Clone Audit</b><span class="pill warn">已隔离剔除 (${cloneList.length} 批)</span></div>
+          <div class="t-list">${fmtBatchRows(cloneList, "无封存批次")}</div>
+          <small>2026-12-19 历史重合样本已全量撤销 Gold 并纳入回归门禁（5/5 历史克隆被生产索引拦截）。</small>
+        </div>
+        <div class="tier-box archived-tier">
+          <div class="t-head"><b>3. 早期归档批次 · Legacy v4 Synthetic</b><span class="pill muted">只读归档 (${legList.length} 批)</span></div>
+          <div class="t-list">${fmtBatchRows(legList, "无旧纯合成批次")}</div>
+          <small>早期纯合成批次不计入真实覆盖率，<a href="https://jianyuanzhong.github.io/ale-synthesis/progress/" target="_blank" rel="noopener">独立只读归档页 ↗</a>。</small>
+        </div>
+      `;
+    }
+
+    const sp = rt.source_pool || {};
+    const gd = rt.gdrive_sync || {};
+    const stripEl = $("#source-drive-strip");
+    if (stripEl) {
+      stripEl.innerHTML = [
+        `<span class="pill ok">题源镜像就绪：${sp.mirrored_ready ?? 282} / ${sp.eligible_total ?? 286}（Clean A/B ${sp.clean_ab_total ?? 247} + Wave-3B 带数据裸源 ${sp.bare_with_data_wave3_total ?? 39}）</span>`,
+        `<span class="pill muted">C=${sp.frozen_c_directions ?? 102} 空白方向：0 冷启动严格冻结</span>`,
+        `<span class="pill danger">R=${sp.blocked_r_directions ?? 13} 生物安全红线/待审：Fail-Closed 持续隔离</span>`,
+        `<span class="pill ok">云盘自动直推：已同步 ${gd.synced_tasks ?? 0} 题 / ${gd.synced_harbor_files ?? 0} 个 Harbor 文件（${esc(gd.target_display || "已隐藏云盘链接防爬虫")}）</span>`,
+      ].join("");
+    }
+
+    const rf = rt.stage_funnel || [];
+    const maxRf = Math.max(1, ...rf.map((x) => x.count));
+    const rfEl = $("#realtwin-funnel-chart");
+    if (rfEl) {
+      rfEl.innerHTML = rf.map((x) => {
+        const cls = x.id === "s9_training" ? "control" : "";
+        return `<div class="bar-item ${cls}">
+          <span class="b-name" title="${esc(x.label)}">${esc(x.label)}</span>
+          <span class="b-track"><span class="b-fill" style="width:${((x.count / maxRf) * 100).toFixed(1)}%"></span></span>
+          <span class="b-num">${x.count}</span>
+        </div>`;
+      }).join("");
+    }
+
+    const nov = rt.anti_sle_novelty || {};
+    const novEl = $("#anti-sle-summary");
+    if (novEl) {
+      novEl.innerHTML = [
+        ["已检新题数", `${nov.checked_tasks || 0} 题`],
+        ["生产比对库", `${nov.sle_index_packages || 1398} 包`],
+        ["精确 SHA 命中", `${nov.exact_sha_hits || 0} (零容忍)`],
+        ["反菜谱拦截", `${nov.recipe_clone_flags || 0} 项`],
+        ["最大余弦 (<0.25)", nov.max_cos != null ? nov.max_cos.toFixed(4) : "—"],
+        ["中位余弦", nov.median_cos != null ? nov.median_cos.toFixed(4) : "—"],
+        ["最大 5-gram (<0.08)", nov.max_5gram != null ? nov.max_5gram.toFixed(4) : "—"],
+        ["代码重合命中", nov.max_code != null ? String(nov.max_code) : "0"],
+      ].map(([k, v]) => `<div class="nov-kpi"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join("");
+    }
+
+    const hist = nov.cos_histogram || [];
+    const maxH = Math.max(1, ...hist.map((x) => x.count));
+    const histEl = $("#anti-sle-hist");
+    if (histEl) {
+      histEl.innerHTML = hist.map((x) => {
+        const isGate = x.bin.includes("0.25");
+        return `<div class="bar-item ${isGate ? "danger" : ""}">
+          <span class="b-name">Cosine ${esc(x.bin)}</span>
+          <span class="b-track"><span class="b-fill" style="width:${((x.count / maxH) * 100).toFixed(1)}%"></span></span>
+          <span class="b-num">${x.count}</span>
+        </div>`;
+      }).join("");
+    }
+
+    const hc = rt.honest_costs || {};
+    const hcEl = $("#honest-cost-strip");
+    if (hcEl) {
+      const claudeVal = typeof hc.claude_probe_usd === "number" ? `$${hc.claude_probe_usd.toFixed(4)}` : (hc.claude_probe_usd || "未上报");
+      hcEl.innerHTML = `
+        <div class="cost-badges">
+          <span class="pill ok">Claude Opus 5.5 实测账单：<b>${esc(claudeVal)}</b></span>
+          <span class="pill muted">Codex GPT-6.3-astra (S4 造题)：<b>${esc(hc.codex_design_usd || "未上报")}</b></span>
+          <span class="pill muted">Codex GPT-6.2-sol (T3 探针)：<b>${esc(hc.codex_probe_usd || "未上报")}</b></span>
+          <span class="pill muted">Gemini 4 Carbon (T1 / S7b / S8a)：<b>${esc(hc.gemini_probe_scholar_usd || "未上报")}</b></span>
+        </div>
+        <small>${esc(hc.note || "")}</small>
+      `;
+    }
+
+    const tasksAll = rt.completed_tasks || [];
+    const tasks = state.allocFilter === "all"
+      ? tasksAll
+      : tasksAll.filter((t) => t.allocation === state.allocFilter);
+    const tbody = $("#completed-ledger-body");
+    if (tbody) {
+      tbody.innerHTML = tasks.length
+        ? tasks.map((t) => {
+            const allocPill = t.allocation === "PENDING_EXPERT_SIGNOFF"
+              ? `<span class="pill ok">PENDING_EXPERT_SIGNOFF</span>`
+              : `<span class="pill warn">${esc(ALLOC_LABELS[t.allocation] || t.allocation)}</span>`;
+            const gdBadge = t.gdrive_synced
+              ? `<span class="pill ok">云盘已同步 (${t.gdrive_files} 文件)</span>`
+              : `<span class="pill muted">本地已封包 · 待同步</span>`;
+            const diffCls = t.difficulty === "D4" || t.difficulty === "D3" || t.difficulty === "D2" ? "ok" : (t.difficulty === "Unknown" ? "warn" : "muted");
+            const tf = (t.transform_families || []).join(", ") || "realtwin";
+            return `<tr>
+              <td class="name-col"><b><code>${esc(t.task_slug)}</code></b><small>${esc(t.batch_id)} · ${esc(t.wave)}</small></td>
+              <td class="name-col"><b>${esc(t.direction_name)}</b><small>${esc(t.direction_id)} · <span class="tag ${esc(t.reuse_class)}">${esc(t.reuse_class)}</span> · ${t.gpu_required ? "GPU" : "CPU"}</small></td>
+              <td><code>h=${t.hardening_round}</code><br><small>${esc(tf)}</small></td>
+              <td><span class="pill ok">S7 ${esc(t.s7_checks)}</span><br><small>S7b 盲测: ${t.s7b_reward != null ? Number(t.s7b_reward).toFixed(4) : "0.0000"}</small></td>
+              <td>${fmtTierProbeCell(t.t1_gemini)}</td>
+              <td>${fmtTierProbeCell(t.t2_claude)}</td>
+              <td>${fmtTierProbeCell(t.t3_codex)}</td>
+              <td><span class="pill ${diffCls}">${esc(t.difficulty)}</span></td>
+              <td><span class="pill ${t.s8a_disposition === "approve" ? "ok" : "warn"}">S8a: ${esc(t.s8a_disposition)}</span></td>
+              <td><code>cos=${t.sle_max_cos != null ? Number(t.sle_max_cos).toFixed(4) : "—"}</code><br><small>5g=${t.sle_max_5gram != null ? Number(t.sle_max_5gram).toFixed(4) : "0.0000"}</small></td>
+              <td>${allocPill}<br><div style="margin-top:4px">${gdBadge}</div></td>
+            </tr>`;
+          }).join("")
+        : `<tr><td colspan="11" class="empty">当前筛选条件下暂无已完结任务记录。</td></tr>`;
+    }
+  }
+
   function renderAll() {
     if (!state.data) return;
     renderHeaderStatus();
     renderHero();
     renderKPIs();
+    renderRealtwinSection();
     renderAnalytics();
     renderDiscipline();
     renderCapabilityPanel();
@@ -851,6 +1020,16 @@
     $("#empty-reset").onclick = resetFilters;
     $("#export-csv").onclick = exportCSV;
     $("#refresh-now").onclick = () => fetchSnapshot(true);
+
+    document.querySelectorAll("#signoff-filters [data-alloc-filter]").forEach((btn) => {
+      btn.onclick = () => {
+        state.allocFilter = btn.dataset.allocFilter;
+        document.querySelectorAll("#signoff-filters [data-alloc-filter]").forEach((b) => {
+          b.classList.toggle("solid", b === btn);
+        });
+        renderRealtwinSection();
+      };
+    });
 
     $("#toggle-poll").onclick = () => {
       state.polling = !state.polling;

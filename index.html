@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="ALE v4 数据合成实时生产进度看板：21 大类 / 110 小类 / 247 研究方向全粒度覆盖、S0–S10 流水线、前沿三模型难度探针与 T01–T16 技术验收进度。">
+<meta name="description" content="ALE 247 RealTwin 新题放量实时生产进度看板：批次分层治理、S4–S9 端到端漏斗、防 SLE 重合硬门禁、御三家分层探针实测得分与 PENDING_EXPERT_SIGNOFF 待签核队列。">
 <meta name="theme-color" content="#133c36">
-<title>ALE 247 · 真实题源复用进度看板 (xsh + wy)</title>
+<title>ALE 247 · RealTwin 新题放量进度看板</title>
 <link rel="stylesheet" href="./style.css?v=3">
 <script src="./app.js?v=3" defer></script>
 </head>
@@ -20,10 +20,12 @@
         <ellipse rx="5.5" ry="12" cx="15" cy="15" transform="rotate(36 15 15)"/>
         <path d="M3 15h24"/>
       </svg>
-      <b>ALE</b><i></i>真实题源复用进度看板
+      <b>ALE</b><i></i>RealTwin 247 新题放量看板
     </div>
     <nav>
-      <a href="https://jianyuanzhong.github.io/ale-synthesis/progress/" target="_blank" rel="noopener">旧版纯合成归档看板 ↗</a>
+      <a href="#realtwin-overview">批次分层 &amp; RealTwin 漏斗</a>
+      <a href="#signoff-queue">待专家签核台账</a>
+      <a href="https://jianyuanzhong.github.io/ale-synthesis/progress/" target="_blank" rel="noopener">早期纯合成归档看板 ↗</a>
       <a href="https://ale-health.org/#global-health" target="_blank" rel="noopener">Health 官网 ↗</a>
       <a href="https://ale-biology.org/taxonomy/index.html" target="_blank" rel="noopener">Biology 官网 ↗</a>
     </nav>
@@ -52,8 +54,8 @@
 <main class="wrap">
   <section class="intro">
     <div>
-      <div class="kicker" id="kicker">ALE 247 · REAL-SOURCE REUSE (xsh + wy) · ale-reuse-20261219</div>
-      <h1>真实题源复用实时进度看板</h1>
+      <div class="kicker" id="kicker">ALE V4 FULL-SCALE PRODUCTION · HEALTH / BIOLOGY</div>
+      <h1>数据合成实时进度看板</h1>
       <p id="hero-summary">正在读取 21 个大类 / 110 个小类 / 247 个研究方向的最新合成快照…</p>
       <div class="safety-bar" id="safety-pills"></div>
       <div class="batches-strip" id="batches-strip" hidden></div>
@@ -68,23 +70,54 @@
     <div class="kpi-grid" id="kpi-grid"></div>
   </section>
 
+  <section id="realtwin-overview" class="realtwin-section" aria-label="RealTwin 批次分层与质量门禁">
+    <article class="card" style="margin-bottom:14px">
+      <div class="card-head">
+        <h2>批次分层治理、题源镜像与云盘直推状态</h2>
+        <small>严格隔离 Active RealTwin 正式新题批次与两类历史归档批次（历史归档不计入上方覆盖率 KPI）</small>
+      </div>
+      <div id="batch-tiers-grid" class="tiers-grid"></div>
+      <div id="source-drive-strip" class="source-drive-strip"></div>
+    </article>
+
+    <div class="analytics-grid">
+      <article class="card">
+        <div class="card-head">
+          <h2>RealTwin 端到端阶段漏斗 (S4 → S9)</h2>
+          <small>S4 双世界重铸 → S5 防 SLE → S7 Harbor T01–T19 → S7b 反捷径 → S6 分层探针 → S8a 学者初审 → S9</small>
+        </div>
+        <div id="realtwin-funnel-chart" class="bar-list"></div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2>防 SLE 重合硬门禁相似度分布 &amp; 诚实费用台账</h2>
+          <small>生产级哈希库精确 SHA + TF-IDF 余弦 (&lt;0.25) + 5-gram (&lt;0.08) + 反菜谱静态门禁</small>
+        </div>
+        <div id="anti-sle-summary" class="nov-kpis"></div>
+        <div id="anti-sle-hist" class="bar-list compact" style="margin-top:10px"></div>
+        <div id="honest-cost-strip" class="honest-cost-strip"></div>
+      </article>
+    </div>
+  </section>
+
   <section class="analytics-grid" aria-label="流水线与质量总览">
     <article class="card">
       <div class="card-head">
-        <h2>S0–S10 流水线漏斗</h2>
-        <small>含 S6 前沿三模型难度探针前置与控制状态</small>
+        <h2>在制状态分布 (S0–S10 实时快照)</h2>
+        <small>各活跃任务当前所处阶段与控制状态</small>
       </div>
       <div id="funnel-chart" class="bar-list"></div>
     </article>
 
     <article class="card">
       <div class="card-head">
-        <h2>前沿三模型难度探针与验收配池</h2>
-        <small>Codex / Claude / Gemini 探针矩阵 &amp; S9 归属</small>
+        <h2>御三家分层探针实测表现与数据池归属</h2>
+        <small>Gemini 4 Carbon (T1) → Claude Opus 5.5 (T2) → Codex GPT-6.2-sol (T3) · solve_timeout ≠ D4</small>
       </div>
       <div class="split-sub">
         <div>
-          <h3>难度分级 (D4–D1)</h3>
+          <h3>难度分级 (D4–D1 / Unknown)</h3>
           <div id="difficulty-chart" class="bar-list compact"></div>
         </div>
         <div>
@@ -94,6 +127,42 @@
       </div>
       <div id="probe-matrix-strip" class="probe-strip"></div>
       <div id="loop-counters" class="loop-counters"></div>
+    </article>
+  </section>
+
+  <section id="signoff-queue" class="signoff-section" aria-label="待专家签核与完结新题台账">
+    <article class="card" style="margin-bottom:18px">
+      <div class="card-head">
+        <div>
+          <h2>PENDING_EXPERT_SIGNOFF 待专家签核队列 &amp; RealTwin 完结新题台账</h2>
+          <small>展示已跑完 S4–S9 全链路新题的御三家实测得分、w0/w1 双世界泛化、防 SLE 最大余弦与云盘同步文件数（题面/真值/云盘子链已脱敏隐藏）</small>
+        </div>
+        <div class="signoff-filters" id="signoff-filters">
+          <button type="button" class="mini solid" data-alloc-filter="all">全部完结题</button>
+          <button type="button" class="mini" data-alloc-filter="PENDING_EXPERT_SIGNOFF">待专家签核 (Signoff)</button>
+          <button type="button" class="mini" data-alloc-filter="TRAINING">训练分流 (D1 → TRAINING)</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table compact-table">
+          <thead>
+            <tr>
+              <th>批次 / 题号 (脱敏 Slug)</th>
+              <th>研究方向 / 复用级</th>
+              <th>RealTwin 变换 &amp; 加难</th>
+              <th>S7 / S7b 反捷径</th>
+              <th>T1 Gemini 4 Carbon</th>
+              <th>T2 Claude Opus 5.5</th>
+              <th>T3 Codex GPT-6.2-sol</th>
+              <th>难度裁决</th>
+              <th>S8a 学者初审</th>
+              <th>防 SLE 余弦 / 5g</th>
+              <th>S9 归属 &amp; 云盘直推</th>
+            </tr>
+          </thead>
+          <tbody id="completed-ledger-body"></tbody>
+        </table>
+      </div>
     </article>
   </section>
 
@@ -262,8 +331,8 @@
   </section>
 
   <footer>
-    <div id="privacy-note">仅展示聚合进度与方向级统计指标；题面、真值、评分器与模型轨迹均保留在远端内部存储，不对外公开。</div>
-    <div class="foot-links">ALE 247 真实题源复用基础设施 · 21 大类 / 110 小类 / 247 研究方向 · <a href="https://jianyuanzhong.github.io/ale-synthesis/progress/" target="_blank" rel="noopener">旧版纯合成归档看板 ↗</a> · <a href="#top">回到顶部 ↑</a></div>
+    <div id="privacy-note">仅展示脱敏聚合进度与方向级统计指标；题面、真值、评分器、模型轨迹与云盘子目录直链均不对外公开。</div>
+    <div class="foot-links">ALE 247 RealTwin 合成基础设施 · 21 大类 / 110 小类 / 247 研究方向 · <a href="https://jianyuanzhong.github.io/ale-synthesis/progress/" target="_blank" rel="noopener">早期纯合成归档看板 ↗</a> · <a href="#top">回到顶部 ↑</a></div>
   </footer>
 </main>
 <div id="notice" role="status" hidden></div>
