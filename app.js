@@ -275,6 +275,15 @@
     const m = state.data.summary.metrics;
     const s = state.data.summary;
     const enq = Number(m.enqueued || 0);
+    const pGold = Number(m.proposed_gold || 0);
+    const pRes = Number(m.proposed_reserve || 0);
+    const pPart = Number(m.proposed_partner || 0);
+    const pTri = Number(m.proposed_triage || 0);
+    const fmtSplitVal = (formal, prop) => {
+      const f = Number(formal || 0), p = Number(prop || 0);
+      return (f === 0 && (m.pending_signoff || 0) > 0) ? `${f} (拟 ${p})` : (p > 0 ? `${f} (+拟 ${p})` : f);
+    };
+    const signoffSub = `拟 Gold ${pGold} · Reserve ${pRes} · Partner ${pPart}` + (pTri > 0 ? ` · 待定 ${pTri}` : "");
     const items = [
       ["Planned 规划入队", m.planned, s.routes_mode === "source_reuse" ? `A:${s.routes.A} · B:${s.routes.B} 真实池（C:${s.routes.C} 冻结）` : `安全方向 ${s.directions_safe} × 5`, ""],
       ["Enqueued 已排产入队", enq, s.directions_active_with_secondary && s.directions_active_with_secondary > (s.directions_active || 0) ? `主 ${s.directions_active || 0} · 主+副覆盖 ${s.directions_active_with_secondary} 方向` : `涉及 ${s.directions_active || 0} 个研究方向`, enq > 0 ? "accent" : ""],
@@ -288,9 +297,10 @@
       ["Technical Passed 技术通过", m.technical_passed, "通过 S7 Harbor T01–T19", "accent"],
       ["Scientific Passed 科学通过", m.scientific_passed, "通过 S8a 学者 + S8 终审", "accent"],
       ["Qualified 达标完结", m.qualified, `覆盖 ${s.directions_covered} 安全方向`, "accent"],
-      ["Pending Signoff 待专家签核", m.pending_signoff ?? m.ale_selected, "人工签核前不自动晋升 Gold", "accent"],
-      ["ALE Reserve 储备", m.ale_reserve, "替换与更新池", ""],
-      ["Partner Reserved 兄弟榜", m.partner_reserved, "共享候选池", ""],
+      ["Pending Signoff 待专家签核", m.pending_signoff ?? 0, signoffSub, "accent"],
+      ["ALE Gold 主榜 (正式/拟)", fmtSplitVal(m.ale_selected, pGold), "每方向前 2 道 D4/D3（签核转正）", pGold > 0 || m.ale_selected > 0 ? "accent" : ""],
+      ["ALE Reserve 储备 (正式/拟)", fmtSplitVal(m.ale_reserve, pRes), "同方向第 3+ 道 D4/D3 溢出池", pRes > 0 || m.ale_reserve > 0 ? "accent" : ""],
+      ["Partner Reserved 兄弟榜 (正式/拟)", fmtSplitVal(m.partner_reserved, pPart), "D2 (2/3 解出) 签核分流池", pPart > 0 || m.partner_reserved > 0 ? "accent" : ""],
       ["Training Eligible 训练分流", m.training_eligible, "D1 + S8a 学者卷宗完备", ""],
       ["Claude 实测费用 (USD)", (!s.cost_reported && m.probe_ready > 0) ? "未上报" : `$${Number(m.cost_usd || 0).toFixed(4)}`, "Codex / Gemini 网关：未上报", ""],
       ["Blocked / 挂起", m.blocked, `Hard-Gate ${m.blocked_hard_gate || 0} · GPU 待接 ${m.gpu_pending || 0} · 退修 ${s.repair_rounds_total} 轮`, m.blocked ? "danger" : ""],
@@ -340,6 +350,24 @@
         <span class="b-num">${v}</span>
       </div>`;
     }).join("");
+
+    const ps = d.realtwin?.pre_signoff_preview;
+    const psEl = $("#pre-signoff-strip");
+    if (psEl) {
+      if (ps && ps.total_pending_signoff >= 0) {
+        const pills = [
+          `<span class="pill ok">预分流 · 拟 Gold <b>${ps.proposed_ale_gold || 0}</b></span>`,
+          `<span class="pill ${ps.proposed_ale_reserve > 0 ? "ok" : "muted"}">拟 Reserve <b>${ps.proposed_ale_reserve || 0}</b></span>`,
+          `<span class="pill ${ps.proposed_partner_benchmark > 0 ? "ok" : "muted"}">拟 Partner <b>${ps.proposed_partner_benchmark || 0}</b></span>`,
+        ];
+        if ((ps.proposed_expert_triage || 0) > 0) {
+          pills.push(`<span class="pill warn">超时 0/3 待专家定级 <b>${ps.proposed_expert_triage}</b></span>`);
+        }
+        psEl.innerHTML = pills.join("");
+      } else {
+        psEl.innerHTML = "";
+      }
+    }
 
     const pm = d.probe_matrix;
     const pStrip = $("#probe-matrix-strip");
@@ -464,9 +492,9 @@
       numCell(m.technical_passed, "hi") +
       numCell(m.scientific_passed, "hi") +
       numCell(m.qualified, "hi") +
-      numCell(m.ale_selected, "hi") +
-      numCell(m.ale_reserve) +
-      numCell(m.partner_reserved) +
+      numCell((m.ale_selected || 0) + (m.proposed_gold || 0), "hi") +
+      numCell((m.ale_reserve || 0) + (m.proposed_reserve || 0)) +
+      numCell((m.partner_reserved || 0) + (m.proposed_partner || 0)) +
       numCell(m.training_eligible) +
       numCell(m.cost_usd, "cost") +
       numCell(m.blocked, "err")
@@ -934,15 +962,39 @@
     }
 
     const tasksAll = rt.completed_tasks || [];
+    const psPrev = rt.pre_signoff_preview || {};
+    const filterLabels = {
+      all: `全部完结题 (${tasksAll.length})`,
+      PENDING_EXPERT_SIGNOFF: `待专家签核 (${psPrev.total_pending_signoff ?? tasksAll.filter((t) => t.allocation === "PENDING_EXPERT_SIGNOFF").length})`,
+      PROP_ALE_GOLD: `拟 → Gold (${psPrev.proposed_ale_gold ?? 0})`,
+      PROP_ALE_RESERVE: `拟 → Reserve (${psPrev.proposed_ale_reserve ?? 0})`,
+      PROP_PARTNER_BENCHMARK: `拟 → Partner (${psPrev.proposed_partner_benchmark ?? 0})`,
+      TRAINING: `训练分流 (${tasksAll.filter((t) => t.allocation === "TRAINING").length})`,
+    };
+    document.querySelectorAll("#signoff-filters [data-alloc-filter]").forEach((btn) => {
+      const k = btn.dataset.allocFilter;
+      if (filterLabels[k]) btn.textContent = filterLabels[k];
+    });
     const tasks = state.allocFilter === "all"
       ? tasksAll
-      : tasksAll.filter((t) => t.allocation === state.allocFilter);
+      : (state.allocFilter.startsWith("PROP_")
+        ? tasksAll.filter((t) => t.allocation === "PENDING_EXPERT_SIGNOFF" && t.proposed_split === state.allocFilter.slice(5))
+        : tasksAll.filter((t) => t.allocation === state.allocFilter));
+    const PROP_LABELS = {
+      ALE_GOLD: "拟 → ALE Gold",
+      ALE_RESERVE: "拟 → ALE Reserve",
+      PARTNER_BENCHMARK: "拟 → Partner 兄弟榜",
+      EXPERT_TRIAGE: "拟 → 专家定级 (超时 0/3)",
+    };
     const tbody = $("#completed-ledger-body");
     if (tbody) {
       tbody.innerHTML = tasks.length
         ? tasks.map((t) => {
+            const propTag = t.allocation === "PENDING_EXPERT_SIGNOFF" && t.proposed_split
+              ? `<div style="margin-top:4px"><span class="pill ${t.proposed_split === "EXPERT_TRIAGE" ? "warn" : "ok"}">${esc(PROP_LABELS[t.proposed_split] || ("拟 → " + t.proposed_split))}</span></div>`
+              : "";
             const allocPill = t.allocation === "PENDING_EXPERT_SIGNOFF"
-              ? `<span class="pill ok">PENDING_EXPERT_SIGNOFF</span>`
+              ? `<span class="pill ok">PENDING_EXPERT_SIGNOFF</span>${propTag}`
               : `<span class="pill warn">${esc(ALLOC_LABELS[t.allocation] || t.allocation)}</span>`;
             const gdBadge = t.gdrive_synced
               ? `<span class="pill ok">云盘已同步 (${t.gdrive_files} 文件)</span>`

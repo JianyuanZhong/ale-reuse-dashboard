@@ -8,8 +8,8 @@
 <meta name="description" content="ALE 247 RealTwin 新题放量实时生产进度看板：批次分层治理、S4–S9 端到端漏斗、防 SLE 重合硬门禁、御三家分层探针实测得分与 PENDING_EXPERT_SIGNOFF 待签核队列。">
 <meta name="theme-color" content="#133c36">
 <title>ALE 247 · RealTwin 新题放量进度看板</title>
-<link rel="stylesheet" href="./style.css?v=4">
-<script src="./app.js?v=4" defer></script>
+<link rel="stylesheet" href="./style.css?v=5">
+<script src="./app.js?v=5" defer></script>
 </head>
 <body id="top">
 <header>
@@ -121,8 +121,9 @@
           <div id="difficulty-chart" class="bar-list compact"></div>
         </div>
         <div>
-          <h3>数据池归属 (S9)</h3>
+          <h3>数据池归属 (S9) &amp; 待签核预分流</h3>
           <div id="allocation-chart" class="bar-list compact"></div>
+          <div id="pre-signoff-strip" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
         </div>
       </div>
       <div id="probe-matrix-strip" class="probe-strip"></div>
@@ -139,8 +140,11 @@
         </div>
         <div class="signoff-filters" id="signoff-filters">
           <button type="button" class="mini solid" data-alloc-filter="all">全部完结题</button>
-          <button type="button" class="mini" data-alloc-filter="PENDING_EXPERT_SIGNOFF">待专家签核 (Signoff)</button>
-          <button type="button" class="mini" data-alloc-filter="TRAINING">训练分流 (D1 → TRAINING)</button>
+          <button type="button" class="mini" data-alloc-filter="PENDING_EXPERT_SIGNOFF">待专家签核</button>
+          <button type="button" class="mini" data-alloc-filter="PROP_ALE_GOLD">拟 → Gold</button>
+          <button type="button" class="mini" data-alloc-filter="PROP_ALE_RESERVE">拟 → Reserve</button>
+          <button type="button" class="mini" data-alloc-filter="PROP_PARTNER_BENCHMARK">拟 → Partner</button>
+          <button type="button" class="mini" data-alloc-filter="TRAINING">训练分流 (D1)</button>
         </div>
       </div>
       <div class="table-scroll">
