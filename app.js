@@ -659,8 +659,9 @@
     const delayed=asof-c.at>75;
     const maxCap=Math.max(6,Number(c.limit||6));
     const badges=["在线 "+online+" / "+rows.length,"运行 "+busy,"并发上限 "+(delayed?0:c.limit)+" / "+maxCap,"排队 "+(q.queued||0),"模型通道 · "+(quota[c.quota]||"正常")];
-    if(pr)badges.push("探针 · 排队 "+pr.queued+" / 运行 "+pr.running+" / 目标 "+pr.target+"（"+pr.share+"%）");
-    $("#worker-summary").innerHTML=badges.map((v,i)=>'<span class="pill '+(stale||delayed||i===4&&c.quota!=="ok"?"warn":i===1?"ok":"muted")+'">'+esc(v)+'</span>').join("");
+    if(c.gemini_max)badges.push("槽位 · Gemini "+c.gemini_max+" / Claude "+(c.claude_max||4)+" / Codex造题 "+(c.codex_design_max||4)+" / S7验收 "+(c.verifier_max||2));
+    if(pr)badges.push("探针队列 · 排队 "+pr.queued+" / 运行 "+pr.running+" / 封顶 "+pr.target);
+    $("#worker-summary").innerHTML=badges.map((v,i)=>'<span class="pill '+(stale||delayed||i===4&&c.quota!=="ok"?"warn":(i===1||i===5)?"ok":"muted")+'">'+esc(v)+'</span>').join("");
     $("#worker-detail").textContent=(stale?"快照过期，请勿据此判断当前任务。 ":"")+(delayed?"调度信号过期，暂停领取":reasons[c.reason]||"调度中")+" · 1 分钟负载 / 核数 "+c.load+" · 可用内存 "+c.free_gib+" GiB · 模型作业上限 "+(delayed?0:c.model_cap)+" · 完成作业按阶段计数";
     const names=new Map((state.data?.directions||[]).map(d=>[d.direction_id,d.direction_name]));
     $("#worker-body").innerHTML=rows.map(w=>{
