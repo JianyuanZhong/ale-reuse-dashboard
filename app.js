@@ -157,7 +157,7 @@
     const m = d.meta;
     const staleLeased = Number(s.stale_leased_jobs || 0);
     const age = Date.now() - Date.parse(m.generated_at);
-    const stale = !Number.isFinite(age) || age > 10 * 60000;
+    const stale = !Number.isFinite(age) || age > 25 * 60000;
     const live = !stale && s.active_workers > 0 && s.running_jobs > 0;
     $("#live-dot").className = "dot " + (stale ? "err" : live ? "live" : "idle");
     $("#live-label").textContent = stale ? "快照已过期，以下为历史状态"
@@ -641,13 +641,13 @@
     if(!board)return;
     const {rows,capacity:c,asof,queues:q}=board;
     const age=Date.now()/1000-asof;
-    const stale=age>(localBoard?50:600);
+    const stale=age>(localBoard?50:1500);
     const labels={busy:"运行",idle:"待命",paused:"暂停领取",offline:"离线"};
     const colors={busy:"ok",idle:"muted",paused:"warn",offline:"danger"};
     const quota={ok:"近期请求成功",unconfirmed:"等待新回执",limited:"限速",exhausted:"额度耗尽",cooldown:"429 冷却",unavailable:"用量源不可用"};
     const reasons={critical:"服务器压力高，暂停领取",high:"高负载降并发",busy:"负载降并发",guarded:"保守调度",steady:"稳定运行",headroom:"有余量",exhausted:"暂停模型作业",cooldown:"暂停模型作业",unavailable:"等待用量记录",limited:"限制模型并发"};
     const now=fmtTime(new Date(asof*1000).toISOString());
-    $("#worker-time").textContent=(stale?"历史数据 · ":localBoard?"本机直连 · 约 15 秒刷新 · ":"公开快照 · 约 3 分钟同步 · ")+now;
+    $("#worker-time").textContent=(stale?"历史数据 · ":localBoard?"本机直连 · 约 15 秒刷新 · ":"公开快照 · 每 15 分钟自动同步 · ")+now;
     const pr=board.probes;
     if(pr){
       for(const [id,value,desc] of [["probe-wait",pr.queued,"全量累计就绪 "+pr.ready+" 题"],["probe-run",pr.running,"目标 "+pr.target+" 个 · 配额 "+pr.share+"%"]]){
